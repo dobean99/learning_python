@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic[email]
+sqlalchemy
+# Celery stack
+celery[redis]
+redis
+# optional monitoring UI
+flower

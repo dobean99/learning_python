@@ -1,0 +1,62 @@
+version: "3.9"
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file: .env
+    ports:
+      - "8000:8000"
+    command: >
+      uvicorn app.main:app
+       --host 0.0.0.0
+      --port 8000
+      --reload
+  worker:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file: .env
+    command: >
+      celery -A app.celery_app.celery worker
+      --loglevel=INFO
+      --concurrency=2
+      --hostname=worker@%h
+
+  beat:
+    build: .
+    depends_on:
+      - worker
+      - redis
+    env_file: .env
+    command: >
+      celery -A app.celery_app.celery beat
+      --loglevel=INFO
+      --pidfile=
+      --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    # If you don't use django-celery-beat, Celery's default scheduler is fine.
+    # You can swap the command to:
+    # command: celery -A app.celery_app.celery beat --loglevel=INFO --pidfile=
+
+  flower:
+    image: mher/flower:2.0
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - FLOWER_PORT=5555
+    ports:
+      - "5555:5555"

@@ -1,21 +1,22 @@
 from fastapi import FastAPI
-app = FastAPI(title='aaaa')
-fake_db ={"sales":{
-  "region": "Europe",
-  "product": "Tablet",
-  "quantity": 10,
-  "revenue": 5000
-},}
+from fastapi.middleware.cors import CORSMiddleware
+from .routers import users, products
 
-@app.get("/")
+app = FastAPI(
+    title="Learning Python",
+    version="0.1.0",
+    description="Phase 1: fundamentals with in-memory storage."
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], allow_credentials=True,
+    allow_methods=["*"], allow_headers=["*"],
+)
+
+@app.get("/", tags=["Health"])
 def root():
-    return {"message": "FastAPI is running!"}
+    return {"status": "ok"}
 
-@app.get("/sales")
-def get_sales():
-    return fake_db["sales"]
-
-@app.post("/sales")
-def add_sale(sale: dict):
-    fake_db["sales"].append(sale)
-    return {"message": "Sale added!", "data": sale}
+app.include_router(users.router)
+app.include_router(products.router)
